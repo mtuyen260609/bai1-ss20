@@ -1,0 +1,44 @@
+@baseUrl = http://localhost:8080
+
+### 1. Login and capture tokens
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "123456"
+}
+
+> {% client.global.set("accessToken", response.body.accessToken); client.global.set("refreshToken", response.body.refreshToken); %}
+
+### 2. Call business API with valid access token
+GET {{baseUrl}}/api/employees/me
+Authorization: Bearer {{accessToken}}
+
+### 3. Force expired access token scenario
+### For a quick demo, set jwt-expired=1000 in application.properties, restart app,
+### login again, wait more than 1 second, then run this request. Expected: 401.
+GET {{baseUrl}}/api/employees/me
+Authorization: Bearer {{accessToken}}
+
+### 4. Use refresh token to get a new access token
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+> {% client.global.set("newAccessToken", response.body.accessToken); %}
+
+### 5. Call business API successfully with new access token
+GET {{baseUrl}}/api/employees/me
+Authorization: Bearer {{newAccessToken}}
+
+### 6. Logout and revoke all active tokens
+POST {{baseUrl}}/api/auth/logout
+Authorization: Bearer {{newAccessToken}}
+
+### 7. Reuse old token after logout. Expected: 401.
+GET {{baseUrl}}/api/employees/me
+Authorization: Bearer {{newAccessToken}}
